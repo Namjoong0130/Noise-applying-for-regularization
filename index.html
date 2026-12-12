@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Does Adding Noise Regularize a Neural Network?</title>
+<meta name="description" content="Interactive experiments on noise in the inputs, weights and labels of a small neural network.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+<header>
+  <h1>How Does Adding Noise Regularize a Neural Network?</h1>
+  <p class="byline">Namjoong Im · CSED490</p>
+</header>
+
+<section id="regularization">
+  <h2>What is regularization?</h2>
+  <p class="todo">Overfitting, the gap between train and test error, and what a regularizer does.</p>
+</section>
+
+<section id="why-noise">
+  <h2>How can noise have a consistent effect?</h2>
+  <p class="todo">The noise is random, but its average effect on the loss is not. Introduce this as the question the post tests.</p>
+</section>
+
+<section id="where">
+  <h2>Where can we add noise?</h2>
+  <ul>
+    <li><b>Inputs:</b> x becomes x + ε at every training step.</li>
+    <li><b>Weights:</b> the gradient is computed at w + ε, and the update is applied to w.</li>
+    <li><b>Outputs:</b> one-hot labels become smoothed labels.</li>
+  </ul>
+  <p class="todo">One or two sentences on what the lecture slide claims for each.</p>
+  <p class="note">Every model below was trained in PyTorch before you opened this page (<a href="train.py">code</a>, <a href="notebooks/train_colab.ipynb">Colab notebook</a>). The sliders move between saved results. Error charts show the mean of 10 seeds; bands show one standard deviation.</p>
+</section>
+
+<section id="inputs">
+  <h2>Noise on the inputs</h2>
+  <p class="todo">The task: 15 noisy samples of sin(2πx). What should the reader try first?</p>
+  <div class="demo">
+    <div class="controls" id="input-controls"></div>
+    <div class="pair">
+      <div><h4>Without noise</h4><div id="input-left"></div><div class="stats" id="input-left-stats"></div></div>
+      <div><h4>With input noise</h4><div id="input-right"></div><div class="stats" id="input-right-stats"></div></div>
+    </div>
+    <div id="input-legend"></div>
+    <h4>Error at each noise level</h4>
+    <div id="input-error"></div>
+  </div>
+  <p class="todo">What the curves show, including underfitting at large σₓ.</p>
+  <h3>Is it just a slope penalty?</h3>
+  <div class="formula">E[L<sub>noisy</sub>] ≈ L + σ<sub>x</sub><sup>2</sup> · mean( f′(x)<sup>2</sup> + (f(x) − y) f″(x) )</div>
+  <p class="todo">Explain the expansion. The slope-penalty model keeps only f′(x)². Turn it on above: where does it agree with input noise, and where not?</p>
+  <div class="formula">f*(x) = Σ<sub>i</sub> y<sub>i</sub> φ((x − x<sub>i</sub>)/σ<sub>x</sub>) / Σ<sub>i</sub> φ((x − x<sub>i</sub>)/σ<sub>x</sub>)</div>
+  <p class="todo">The exact minimizer of the expected noisy loss: a Gaussian-weighted average of the training targets (φ is the normal density).</p>
+</section>
+
+<section id="weights">
+  <h2>Noise on the weights</h2>
+  <p class="todo">How weight noise is applied, and the flat-minimum claim.</p>
+  <div class="demo">
+    <div class="controls" id="weight-controls"></div>
+    <div class="pair">
+      <div><h4>Without noise</h4><div id="weight-left"></div><div class="stats" id="weight-left-stats"></div></div>
+      <div><h4>With weight noise</h4><div id="weight-right"></div><div class="stats" id="weight-right-stats"></div></div>
+    </div>
+    <div id="weight-legend"></div>
+    <h4>Error at each noise level</h4>
+    <div id="weight-error"></div>
+    <h4>Is the minimum flatter? Perturbing the trained weights</h4>
+    <div class="controls" id="perturb-controls"></div>
+    <div id="perturb"></div>
+    <div class="stats" id="perturb-stats"></div>
+    <p class="note">Fully trained models, 200 random perturbations per strength, mean of 10 seeds.</p>
+  </div>
+  <p class="todo">What the perturbation test shows, and why both absolute and relative perturbations are needed.</p>
+</section>
+
+<section id="outputs">
+  <h2>Noise on the outputs</h2>
+  <p class="todo">Label smoothing: three classes, 90 training points, 6 of them mislabeled.</p>
+  <div class="demo">
+    <div class="controls" id="label-controls"></div>
+    <p class="note" id="label-targets"></p>
+    <div class="pair">
+      <div><h4>Without smoothing</h4><canvas class="map" id="label-left" width="640" height="640" role="img" aria-label="Confidence map without label smoothing"></canvas><div class="stats" id="label-left-stats"></div></div>
+      <div><h4>With smoothing</h4><canvas class="map" id="label-right" width="640" height="640" role="img" aria-label="Confidence map with label smoothing"></canvas><div class="stats" id="label-right-stats"></div></div>
+    </div>
+    <div class="scale">max probability 0.33 <i></i> 1.0</div>
+    <p class="note">Shapes show the given label; large shapes with thick outlines are mislabeled points. White lines are class boundaries.</p>
+    <div class="pair">
+      <div><h4>Cross-entropy (lower is better)</h4><div id="label-ce"></div></div>
+      <div><h4>Accuracy (higher is better)</h4><div id="label-acc"></div></div>
+    </div>
+    <div id="label-table"></div>
+  </div>
+  <p class="todo">Why cross-entropy and accuracy can disagree.</p>
+  <div class="formula">optimal logit gap = log( (1 − ρ)(K − 1) / ρ )</div>
+  <p class="todo">Assumptions: the network can reach the optimum at every training point, and identical inputs do not carry different labels.</p>
+  <h3>Random flips average to the smoothed label</h3>
+  <div class="demo">
+    <div class="controls" id="flips-controls"></div>
+    <div id="flips"></div>
+    <p class="note">Uses the ρ chosen above. Gray lines mark the smoothed target.</p>
+  </div>
+  <p class="todo">Cross-entropy is linear in the target, so here the average effect is exact, not an approximation.</p>
+</section>
+
+<section id="conclusion">
+  <h2>Conclusion</h2>
+  <div class="demo">
+    <h4>When does noise help? Changing the amount of training data</h4>
+    <div class="controls" id="size-controls"></div>
+    <div id="size"></div>
+  </div>
+  <p class="todo">Does noise regularize? Answer for inputs, weights and outputs, with the limits you found.</p>
+</section>
+
+<section id="references">
+  <h2>References</h2>
+  <ol class="references">
+    <li>C. M. Bishop. <a href="https://doi.org/10.1162/neco.1995.7.1.108">Training with noise is equivalent to Tikhonov regularization</a>. Neural Computation 7(1), 1995.</li>
+    <li>G. An. <a href="https://doi.org/10.1162/neco.1996.8.3.643">The effects of adding noise during backpropagation training on a generalization performance</a>. Neural Computation 8(3), 1996.</li>
+    <li>E. A. Nadaraya. <a href="https://doi.org/10.1137/1109020">On estimating regression</a>. Theory of Probability and Its Applications 9(1), 1964.</li>
+    <li>G. S. Watson. Smooth regression analysis. Sankhyā, Series A 26, 359–372, 1964.</li>
+    <li>L. Dinh, R. Pascanu, S. Bengio, Y. Bengio. <a href="https://proceedings.mlr.press/v70/dinh17b.html">Sharp minima can generalize for deep nets</a>. ICML 2017.</li>
+    <li>C. Szegedy et al. <a href="https://arxiv.org/abs/1512.00567">Rethinking the Inception architecture for computer vision</a>. CVPR 2016.</li>
+    <li>R. Müller, S. Kornblith, G. Hinton. <a href="https://arxiv.org/abs/1906.02629">When does label smoothing help?</a> NeurIPS 2019.</li>
+    <li>M. Lukasik, S. Bhojanapalli, A. Menon, S. Kumar. <a href="https://proceedings.mlr.press/v119/lukasik20a.html">Does label smoothing mitigate label noise?</a> ICML 2020.</li>
+  </ol>
+</section>
+</main>
+
+<script src="data/input.js"></script>
+<script src="data/weight.js"></script>
+<script src="data/label.js"></script>
+<script src="data/size.js"></script>
+<script src="js/plot.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/demo-input.js"></script>
+<script src="js/demo-weight.js"></script>
+<script src="js/demo-label.js"></script>
+<script src="js/demo-size.js"></script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+{
+  "input noise, test MSE": {
+    "no noise": [
+      0.341,
+      0.197
+    ],
+    "best level": 0.04,
+    "at best level": [
+      0.082,
+      0.0447
+    ],
+    "at largest level": [
+      0.1732,
+      0.0378
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "slope penalty, test MSE": {
+    "no noise": [
+      0.341,
+      0.197
+    ],
+    "best level": 0.2,
+    "at best level": [
+      0.0978,
+      0.0309
+    ],
+    "at largest level": [
+      0.0978,
+      0.0309
+    ],
+    "seeds better than no noise": "8/10"
+  },
+  "weight noise, test MSE": {
+    "no noise": [
+      0.341,
+      0.197
+    ],
+    "best level": 0.06,
+    "at best level": [
+      0.082,
+      0.0456
+    ],
+    "at largest level": [
+      0.3298,
+      0.191
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "label smoothing, test cross-entropy": {
+    "no noise": [
+      1.2641,
+      0.2099
+    ],
+    "best level": 0.17,
+    "at best level": [
+      0.6242,
+      0.0597
+    ],
+    "at largest level": [
+      0.7589,
+      0.0432
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "label smoothing, test accuracy": {
+    "no noise": [
+      0.8291,
+      0.0296
+    ],
+    "best level": 0.0,
+    "at best level": [
+      0.8291,
+      0.0296
+    ],
+    "at largest level": [
+      0.7973,
+      0.0237
+    ],
+    "seeds better than no noise": "0/10"
+  },
+  "input noise, test MSE, n = 15": {
+    "no noise": [
+      0.341,
+      0.197
+    ],
+    "best level": 0.04,
+    "at best level": [
+      0.082,
+      0.0447
+    ],
+    "at largest level": [
+      0.1732,
+      0.0378
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "input noise, test MSE, n = 50": {
+    "no noise": [
+      0.1199,
+      0.0772
+    ],
+    "best level": 0.04,
+    "at best level": [
+      0.0192,
+      0.0126
+    ],
+    "at largest level": [
+      0.1248,
+      0.0264
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "input noise, test MSE, n = 200": {
+    "no noise": [
+      0.0142,
+      0.0093
+    ],
+    "best level": 0.02,
+    "at best level": [
+      0.0059,
+      0.0028
+    ],
+    "at largest level": [
+      0.1186,
+      0.0087
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "weight noise, test MSE, n = 15": {
+    "no noise": [
+      0.341,
+      0.197
+    ],
+    "best level": 0.08,
+    "at best level": [
+      0.0856,
+      0.0507
+    ],
+    "at largest level": [
+      0.3298,
+      0.191
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "weight noise, test MSE, n = 50": {
+    "no noise": [
+      0.1199,
+      0.0772
+    ],
+    "best level": 0.04,
+    "at best level": [
+      0.0239,
+      0.0131
+    ],
+    "at largest level": [
+      0.2981,
+      0.217
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "weight noise, test MSE, n = 200": {
+    "no noise": [
+      0.0142,
+      0.0093
+    ],
+    "best level": 0.04,
+    "at best level": [
+      0.0052,
+      0.0026
+    ],
+    "at largest level": [
+      0.2416,
+      0.1411
+    ],
+    "seeds better than no noise": "9/10"
+  },
+  "label smoothing, test accuracy, n = 90": {
+    "no noise": [
+      0.8291,
+      0.0296
+    ],
+    "best level": 0.0,
+    "at best level": [
+      0.8291,
+      0.0296
+    ],
+    "at largest level": [
+      0.7973,
+      0.0237
+    ],
+    "seeds better than no noise": "0/10"
+  },
+  "label smoothing, test accuracy, n = 300": {
+    "no noise": [
+      0.8219,
+      0.0191
+    ],
+    "best level": 0.4,
+    "at best level": [
+      0.8495,
+      0.0198
+    ],
+    "at largest level": [
+      0.8495,
+      0.0198
+    ],
+    "seeds better than no noise": "10/10"
+  },
+  "label smoothing, test accuracy, n = 900": {
+    "no noise": [
+      0.856,
+      0.0124
+    ],
+    "best level": 0.4,
+    "at best level": [
+      0.9081,
+      0.0088
+    ],
+    "at largest level": [
+      0.9081,
+      0.0088
+    ],
+    "seeds better than no noise": "10/10"
+  }
+}
