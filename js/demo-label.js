@@ -6,26 +6,17 @@
   const CLASS_COLORS = ["#56B4E9", "#D55E00", "#FFFFFF"];
   const $ = (id) => document.getElementById(id);
   const last = data.steps.length - 1;
-  const state = { level: data.levels.indexOf(0.1), step: last, seed: 0, pytorch: false };
-
-  // The same targets in PyTorch's convention, (1 - r) * onehot + r / K, need
-  // r = rho * K / (K - 1). Switching only renames the slider value.
-  const shownRho = (rho) => (state.pytorch ? (rho * K) / (K - 1) : rho);
+  const state = { level: data.levels.indexOf(0.1), step: last, seed: 0 };
 
   const controls = $("label-controls");
-  const rhoSlider = UI.slider(controls, "Label smoothing ρ =", data.levels, state.level,
-    (v) => shownRho(v).toFixed(state.pytorch ? 3 : 2), (i) => { state.level = i; update(); });
-  UI.buttons(controls, "Convention", ["Slide", "PyTorch"], 0, (i) => {
-    state.pytorch = i === 1;
-    rhoSlider.refresh();
-    update();
-  });
-  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); }, { smooth: true, duration: 4000 });
+  UI.slider(controls, "Label smoothing ρ =", data.levels, state.level, (v) => v.toFixed(2),
+    (i) => { state.level = i; update(); });
   UI.buttons(controls, "Dataset", data.points.map((_, i) => String(i + 1)), 0, (i) => {
     state.seed = i;
     preloadSeed(i);
     update();
   });
+  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); }, { smooth: true, duration: 4000 });
 
   // ------------------------------------------------------------ confidence maps
   const images = {};
@@ -115,7 +106,7 @@
 
   // -------------------------------------------------------------------- charts
   const metricChart = (id, range, label) => Plot.create($(id), {
-    x: [0, 0.4], y: range, height: 230, xLabel: "ρ (slide convention)", yLabel: label, description: `${label} against rho` });
+    x: [0, 0.4], y: range, height: 230, xLabel: "ρ", yLabel: label, description: `${label} against rho` });
   const entropy = metricChart("label-ce", [0, 1.6], "test cross-entropy");
   const accuracy = metricChart("label-acc", [0.7, 0.95], "test accuracy");
   const table = UI.table($("label-table"), ["ρ", "accuracy", "cross-entropy", "mean max prob.", "train logit gap"],
@@ -140,9 +131,8 @@
     };
     UI.stats($("label-left-stats"), metrics(0, false));
     UI.stats($("label-right-stats"), metrics(level, true));
-    $("label-targets").textContent = state.pytorch
-      ? `PyTorch: the true class gets 1 − ρ + ρ/K = ${(1 - rho).toFixed(2)}, each other class gets ρ/K = ${(rho / (K - 1)).toFixed(3)}.`
-      : `Slide: the true class gets 1 − ρ = ${(1 - rho).toFixed(2)}, each other class gets ρ/(K − 1) = ${(rho / (K - 1)).toFixed(3)}.`;
+    $("label-targets").textContent =
+      `Target: the true class gets 1 − ρ = ${(1 - rho).toFixed(2)}, each other class gets ρ/(K − 1) = ${(rho / (K - 1)).toFixed(3)}.`;
 
     for (const [chart, name] of [[entropy, "crossEntropy"], [accuracy, "accuracy"]]) {
       chart.draw([{ type: "rule", x: rho }, ...UI.meanBand(data.levels, data[name], step, blue, "mean of 10 seeds"),

@@ -410,7 +410,7 @@ input[type="range"]::-moz-range-thumb {
   color: #fff;
   box-shadow: 0 0 14px color-mix(in srgb, var(--sec-accent) 28%, transparent);
 }
-#input-controls .player, #weight-controls .player { flex-basis: 100%; }
+#input-controls .player, #weight-controls .player, #label-controls .player { flex-basis: 100%; }
 .buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .buttons .control-head { flex-basis: 100%; margin-bottom: 0; }
 button {
