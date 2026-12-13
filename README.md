@@ -13,7 +13,6 @@ A blog post with interactive figures. Small networks are trained in PyTorch with
 | `index.html`, `css/`, `js/` | The blog post. JavaScript only draws; it trains nothing |
 | `data/` | Generated results used by the page |
 | `results.json` | Main numbers over 10 seeds |
-| `ai_log.md` | How AI was used |
 
 ## Train
 
