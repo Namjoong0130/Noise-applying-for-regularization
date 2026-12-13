@@ -2,6 +2,8 @@
 
 A blog post with interactive figures. Small networks are trained in PyTorch with noise on the inputs, the weights or the labels. The web page shows the saved results.
 
+**Read the post: <https://namjoong0130.github.io/Noise-applying-for-regularization/>**
+
 ## Files
 
 | Path | What it is |
@@ -32,4 +34,4 @@ Results can differ slightly between computers, because rounding differences grow
 
 ## View
 
-Open `index.html` in a browser. To publish, push to GitHub and enable Pages for the `main` branch.
+Visit <https://namjoong0130.github.io/Noise-applying-for-regularization/>, or open `index.html` in a browser.
