@@ -9,8 +9,8 @@
 const Plot = (() => {
   const NS = "http://www.w3.org/2000/svg";
   const COLOR = {
-    ink: "#1f2328", muted: "#5b636d", grid: "#e6e8eb", axis: "#a9b0b8",
-    none: "#1f2328", blue: "#0072B2", orange: "#D55E00", green: "#009E73",
+    ink: "#e6edf3", muted: "#919ca8", grid: "#242e3d", axis: "#4c596b", surface: "#131922",
+    none: "#e6edf3", blue: "#56B4E9", orange: "#FF8A3D", green: "#2EC492",
   };
 
   function svg(tag, attributes, parent) {
@@ -42,7 +42,7 @@ const Plot = (() => {
 
   function create(container, options) {
     const { x: xDomain, y: yDomain, xLog, yLog, xLabel = "", yLabel = "", height = 240,
-            format = (v) => v.toFixed(3), formatX = (v) => String(v), description = "" } = options;
+      format = (v) => v.toFixed(3), formatX = (v) => String(v), description = "" } = options;
     const margin = { top: 10, right: 12, bottom: 40, left: yLog ? 74 : 52 };
     const clipId = "clip-" + Math.random().toString(36).slice(2);
     container.classList.add("chart");
@@ -81,46 +81,69 @@ const Plot = (() => {
         svg("line", { x1: sx(t), x2: sx(t), y1: height - margin.bottom, y2: height - margin.bottom + 4, stroke: COLOR.axis }, root);
         text(t, sx(t), height - margin.bottom + 17, "middle");
       }
-      svg("line", { x1: margin.left, x2: width - margin.right, y1: height - margin.bottom,
-                    y2: height - margin.bottom, stroke: COLOR.axis }, root);
+      svg("line", {
+        x1: margin.left, x2: width - margin.right, y1: height - margin.bottom,
+        y2: height - margin.bottom, stroke: COLOR.axis
+      }, root);
       text(xLabel, (margin.left + width - margin.right) / 2, height - 5, "middle");
       const middle = (margin.top + height - margin.bottom) / 2;
       text(yLabel, 12, middle, "middle", { transform: `rotate(-90 12 ${middle})` });
 
       // data, clipped to the plot area
-      const clip = svg("clipPath", { id: clipId }, root);
-      svg("rect", { x: margin.left, y: margin.top - 6, width: width - margin.left - margin.right,
-                    height: height - margin.top - margin.bottom + 6 }, clip);
+      const defs = svg("defs", {}, root);
+      const clip = svg("clipPath", { id: clipId }, defs);
+      svg("rect", {
+        x: margin.left, y: margin.top - 6, width: width - margin.left - margin.right,
+        height: height - margin.top - margin.bottom + 6
+      }, clip);
+      const glowId = "glow-" + clipId;
+      const filter = svg("filter", { id: glowId, x: "-10%", y: "-20%", width: "120%", height: "140%" }, defs);
+      svg("feGaussianBlur", { stdDeviation: "2.2", result: "blur" }, filter);
+      const merge = svg("feMerge", {}, filter);
+      svg("feMergeNode", { in: "blur" }, merge);
+      svg("feMergeNode", { in: "SourceGraphic" }, merge);
+
       const plot = svg("g", { "clip-path": `url(#${clipId})` }, root);
       const path = (xs, ys) => xs.map((v, i) => `${i ? "L" : "M"}${sx(v).toFixed(1)} ${sy(ys[i]).toFixed(1)}`).join("");
       for (const layer of layers) {
         if (layer.type === "band") {
           const d = path(layer.x, layer.hi) + path([...layer.x].reverse(), [...layer.lo].reverse()).replace("M", "L") + "Z";
-          svg("path", { d, fill: layer.color, opacity: 0.15 }, plot);
+          svg("path", { d, fill: layer.color, opacity: 0.2 }, plot);
         } else if (layer.type === "line") {
-          svg("path", { d: path(layer.x, layer.y), fill: "none", stroke: layer.color,
-                        "stroke-width": layer.width || 2, "stroke-dasharray": layer.dash || "none",
-                        "stroke-linejoin": "round" }, plot);
+          const attrs = {
+            d: path(layer.x, layer.y), fill: "none", stroke: layer.color,
+            "stroke-width": layer.width || 2.1, "stroke-dasharray": layer.dash || "none",
+            "stroke-linejoin": "round", "stroke-linecap": "round"
+          };
+          if (layer.color === COLOR.blue && !layer.dash) attrs.filter = `url(#${glowId})`;
+          svg("path", attrs, plot);
         } else if (layer.type === "rule") {
-          svg("line", { x1: sx(layer.x), x2: sx(layer.x), y1: margin.top, y2: height - margin.bottom,
-                        stroke: COLOR.axis, "stroke-dasharray": "3 3" }, plot);
+          svg("line", {
+            x1: sx(layer.x), x2: sx(layer.x), y1: margin.top, y2: height - margin.bottom,
+            stroke: layer.color || COLOR.axis, "stroke-width": layer.color ? 1.4 : 1,
+            "stroke-dasharray": "3 3", opacity: layer.color ? 0.65 : 1
+          }, plot);
         } else {
           const marker = layer.type === "marker";
           layer.x.forEach((v, i) => svg("circle", {
             cx: sx(v), cy: sy(layer.y[i]), r: marker ? 6 : 4, fill: layer.color,
-            stroke: "#fff", "stroke-width": marker ? 2 : 1 }, plot));
+            stroke: COLOR.surface, "stroke-width": marker ? 2 : 1
+          }, plot));
         }
       }
-      renderHover(plot, sx, width);
+      renderHover(plot, sx, sy, width);
     }
 
-    function renderHover(plot, sx, width) {
+    function renderHover(plot, sx, sy, width) {
       const lines = layers.filter((l) => l.type === "line" && l.label);
       tip.hidden = hover === null || !lines.length;
       if (tip.hidden) return;
       const xs = lines[0].x;
       const nearest = xs.reduce((best, v) => (Math.abs(sx(v) - sx(hover)) < Math.abs(sx(best) - sx(hover)) ? v : best));
-      svg("line", { x1: sx(nearest), x2: sx(nearest), y1: margin.top, y2: height - margin.bottom, stroke: COLOR.muted }, plot);
+      svg("line", {
+        x1: sx(nearest), x2: sx(nearest), y1: margin.top, y2: height - margin.bottom,
+        stroke: COLOR.muted, "stroke-dasharray": "2 2", opacity: 0.8
+      }, plot);
       tip.replaceChildren();
       const head = document.createElement("div");
       head.textContent = `${xLabel} = ${formatX(nearest)}`;
@@ -128,6 +151,10 @@ const Plot = (() => {
       for (const line of lines) {
         const i = line.x.indexOf(nearest);
         if (i < 0) continue;
+        svg("circle", {
+          cx: sx(nearest), cy: sy(line.y[i]), r: 4.5, fill: line.color,
+          stroke: COLOR.surface, "stroke-width": 1.8
+        }, plot);
         const row = document.createElement("div");
         const value = document.createElement("b");
         value.textContent = format(line.y[i]);

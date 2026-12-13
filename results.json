@@ -54,12 +54,12 @@
     ],
     "best level": 0.17,
     "at best level": [
-      0.6242,
-      0.0597
+      0.6237,
+      0.0594
     ],
     "at largest level": [
-      0.7589,
-      0.0432
+      0.7593,
+      0.0435
     ],
     "seeds better than no noise": "10/10"
   },
@@ -74,8 +74,8 @@
       0.0296
     ],
     "at largest level": [
-      0.7973,
-      0.0237
+      0.797,
+      0.0245
     ],
     "seeds better than no noise": "0/10"
   },

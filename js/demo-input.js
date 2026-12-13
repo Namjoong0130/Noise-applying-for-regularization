@@ -24,12 +24,10 @@
   }
 
   const controls = $("input-controls");
-  const sigma = UI.slider(controls, "Input noise σₓ =", data.levels, state.level, (v) => v.toFixed(3),
+  UI.slider(controls, "Input noise σₓ =", data.levels, state.level, (v) => v.toFixed(3),
     (i) => { state.level = i; update(); });
-  UI.buttons(controls, "Presets", ["0", "0.02", "0.05", "0.15"], -1,
-    (i) => sigma.set(data.levels.indexOf([0, 0.02, 0.05, 0.15][i])));
-  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); });
   UI.buttons(controls, "Dataset", data.x.map((_, i) => String(i + 1)), 0, (i) => { state.seed = i; update(); });
+  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); }, { smooth: true });
   UI.checkbox(controls, "Show slope-penalty model", false, (on) => { state.penalty = on; update(); });
   UI.checkbox(controls, "Show exact minimizer (a formula, not trained)", false, (on) => { state.exact = on; update(); });
 
@@ -44,9 +42,9 @@
     description: "Train and test error against input noise" });
   UI.legend($("input-error"), [["test, input noise", blue], ["train, input noise", blue, "2 4"], ["test, slope penalty", orange, "7 4"]]);
   const table = UI.table($("input-error"), ["σₓ", "train MSE", "test MSE", "± std", "test MSE, slope penalty"],
-    () => data.levels.map((v, i) => [v.toFixed(3), data.noise.train.mean[i][state.step].toFixed(3),
-      data.noise.test.mean[i][state.step].toFixed(3), data.noise.test.std[i][state.step].toFixed(3),
-      data.penalty.test.mean[i][state.step].toFixed(3)]));
+    () => data.levels.map((v, i) => [v.toFixed(3), UI.atStep(data.noise.train.mean[i], state.step).toFixed(3),
+      UI.atStep(data.noise.test.mean[i], state.step).toFixed(3), UI.atStep(data.noise.test.std[i], state.step).toFixed(3),
+      UI.atStep(data.penalty.test.mean[i], state.step).toFixed(3)]));
 
   function update() {
     const { level, step, seed } = state;
@@ -62,16 +60,22 @@
     layers.push({ type: "line", x: grid, y: noisy(level, seed, step), color: blue, label: "input noise" });
     right.draw(layers);
 
-    const number = (summary, i) => summary.seeds[i][seed][step].toFixed(3);
+    const raw = (summary, i) => UI.atStep(summary.seeds[i][seed], step);
+    const number = (summary, i) => raw(summary, i).toFixed(3);
+    const baseTest = raw(data.noise.test, 0);
+    const noisyTest = raw(data.noise.test, level);
     UI.stats($("input-left-stats"), [["train MSE", number(data.noise.train, 0)], ["test MSE", number(data.noise.test, 0)]]);
-    UI.stats($("input-right-stats"), [["train MSE", number(data.noise.train, level)], ["test MSE", number(data.noise.test, level)],
-      ...(state.penalty ? [["test MSE, slope penalty", number(data.penalty.test, level)]] : [])]);
+    UI.stats($("input-right-stats"), [
+      ["train MSE", number(data.noise.train, level)],
+      ["test MSE", noisyTest.toFixed(3), level > 0 ? UI.delta(noisyTest, baseTest, true) : null],
+      ...(state.penalty ? [["test MSE, slope penalty", number(data.penalty.test, level)]] : []),
+    ]);
 
     const trainLine = UI.meanBand(data.levels, data.noise.train, step, blue, "train, input noise", "2 4")[1];
     const penaltyLine = UI.meanBand(data.levels, data.penalty.test, step, orange, "test, slope penalty", "7 4")[1];
     const testLayers = UI.meanBand(data.levels, data.noise.test, step, blue, "test, input noise");
     curve.draw([{ type: "rule", x: data.levels[level] }, ...testLayers, penaltyLine, trainLine,
-      { type: "marker", x: [data.levels[level]], y: [data.noise.test.mean[level][step]], color: blue }]);
+      { type: "marker", x: [data.levels[level]], y: [UI.atStep(data.noise.test.mean[level], step)], color: blue }]);
     table.refresh();
   }
   update();

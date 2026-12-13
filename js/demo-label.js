@@ -20,8 +20,12 @@
     rhoSlider.refresh();
     update();
   });
-  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); });
-  UI.buttons(controls, "Dataset", data.points.map((_, i) => String(i + 1)), 0, (i) => { state.seed = i; update(); });
+  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); }, { smooth: true, duration: 4000 });
+  UI.buttons(controls, "Dataset", data.points.map((_, i) => String(i + 1)), 0, (i) => {
+    state.seed = i;
+    preloadSeed(i);
+    update();
+  });
 
   // ------------------------------------------------------------ confidence maps
   const images = {};
@@ -35,8 +39,15 @@
     return images[name];
   }
 
+  function preloadSeed(seed) {
+    for (let t = 0; t < data.steps.length; t++) sheet(seed, t);
+  }
+
+  let hoverMap = null;   // { nx, ny } in [0, 1] shared across both confidence maps
+
   function drawMap(canvas, level) {
-    const image = sheet(state.seed, state.step);
+    const idx = Math.min(last, Math.max(0, Math.round(state.step)));
+    const image = sheet(state.seed, idx);
     if (!image.complete || !image.naturalWidth) return;   // drawn again once loaded
     const size = canvas.width, side = data.mapSide, context = canvas.getContext("2d");
     context.drawImage(image, (level % data.mapColumns) * side, Math.floor(level / data.mapColumns) * side,
@@ -61,6 +72,45 @@
       context.fill();
       context.stroke();
     });
+    if (hoverMap) {
+      const hx = hoverMap.nx * size, hy = hoverMap.ny * size;
+      context.save();
+      context.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      context.lineWidth = 2;
+      context.setLineDash([6, 5]);
+      context.beginPath();
+      context.moveTo(hx, 0); context.lineTo(hx, size);
+      context.moveTo(0, hy); context.lineTo(size, hy);
+      context.stroke();
+      context.setLineDash([]);
+      context.beginPath();
+      context.arc(hx, hy, 8, 0, 2 * Math.PI);
+      context.strokeStyle = "#0b0f16";
+      context.lineWidth = 4;
+      context.stroke();
+      context.strokeStyle = "#2ec492";
+      context.lineWidth = 2.5;
+      context.stroke();
+      context.restore();
+    }
+  }
+
+  for (const id of ["label-left", "label-right"]) {
+    const canvas = $(id);
+    canvas.addEventListener("pointermove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      hoverMap = {
+        nx: Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+        ny: Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)),
+      };
+      drawMap($("label-left"), 0);
+      drawMap($("label-right"), state.level);
+    });
+    canvas.addEventListener("pointerleave", () => {
+      hoverMap = null;
+      drawMap($("label-left"), 0);
+      drawMap($("label-right"), state.level);
+    });
   }
 
   // -------------------------------------------------------------------- charts
@@ -70,31 +120,33 @@
   const accuracy = metricChart("label-acc", [0.7, 0.95], "test accuracy");
   const table = UI.table($("label-table"), ["ρ", "accuracy", "cross-entropy", "mean max prob.", "train logit gap"],
     () => data.levels.map((v, i) => [v.toFixed(2), ...["accuracy", "crossEntropy", "confidence", "gap"]
-      .map((name) => data[name].mean[i][state.step].toFixed(3))]));
+      .map((name) => UI.atStep(data[name].mean[i], state.step).toFixed(3))]));
 
   function update() {
     const { level, step, seed } = state;
     const rho = data.levels[level];
     drawMap($("label-left"), 0);
     drawMap($("label-right"), level);
-    const metrics = (i) => {
-      const value = (name) => data[name].seeds[i][seed][step];
+    const baseCE = UI.atStep(data.crossEntropy.seeds[0][seed], step);
+    const metrics = (i, showDiff) => {
+      const value = (name) => UI.atStep(data[name].seeds[i][seed], step);
       const r = data.levels[i];
       const optimal = r > 0 ? Math.log(((1 - r) * (K - 1)) / r).toFixed(2) : "∞";
+      const ce = value("crossEntropy");
       return [["test accuracy", (100 * value("accuracy")).toFixed(1) + "%"],
-        ["test cross-entropy", value("crossEntropy").toFixed(3)],
+        ["test cross-entropy", ce.toFixed(3), showDiff && i > 0 ? UI.delta(ce, baseCE, true) : null],
         ["mean max probability", value("confidence").toFixed(3)],
         ["train logit gap", value("gap").toFixed(2)], ["optimal logit gap", optimal]];
     };
-    UI.stats($("label-left-stats"), metrics(0));
-    UI.stats($("label-right-stats"), metrics(level));
+    UI.stats($("label-left-stats"), metrics(0, false));
+    UI.stats($("label-right-stats"), metrics(level, true));
     $("label-targets").textContent = state.pytorch
       ? `PyTorch: the true class gets 1 − ρ + ρ/K = ${(1 - rho).toFixed(2)}, each other class gets ρ/K = ${(rho / (K - 1)).toFixed(3)}.`
       : `Slide: the true class gets 1 − ρ = ${(1 - rho).toFixed(2)}, each other class gets ρ/(K − 1) = ${(rho / (K - 1)).toFixed(3)}.`;
 
     for (const [chart, name] of [[entropy, "crossEntropy"], [accuracy, "accuracy"]]) {
       chart.draw([{ type: "rule", x: rho }, ...UI.meanBand(data.levels, data[name], step, blue, "mean of 10 seeds"),
-        { type: "marker", x: [rho], y: [data[name].mean[level][step]], color: blue }]);
+        { type: "marker", x: [rho], y: [UI.atStep(data[name].mean[level], step)], color: blue }]);
     }
     table.refresh();
     flips.setRho(rho);
@@ -140,5 +192,6 @@
     return { setRho(next) { if (next !== rho) { rho = next; draw(); } } };
   })();
 
+  preloadSeed(state.seed);
   update();
 })();

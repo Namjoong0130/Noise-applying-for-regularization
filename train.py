@@ -30,7 +30,10 @@ SHOWN_SEEDS = 5   # the first 5 seeds can be picked on the page; averages use al
 REG = dict(sizes=[1, 50, 50, 1], lr=0.003, n=15, target_std=0.3)
 REG_STEPS = [0, 25, 50, 100, 150, 250, 400, 600, 900, 1300, 1800, 2500, 3200, 4000, 5000]
 CLS = dict(sizes=[2, 32, 32, 3], lr=0.01, n=90, flipped=6, spread=0.5)
-CLS_STEPS = [0, 25, 50, 100, 200, 400, 800, 1500]
+CLS_STEPS = [
+    0, 10, 20, 30, 40, 50, 65, 80, 100, 125, 150, 180, 220, 260, 300,
+    350, 400, 460, 520, 600, 680, 760, 850, 950, 1050, 1150, 1250, 1350, 1425, 1500,
+]
 K = 3             # number of classes
 
 SIGMA_X = [round(0.005 * i, 4) for i in range(41)]   # input noise: 0 to 0.2

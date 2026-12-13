@@ -9,12 +9,10 @@
   const state = { level: data.levels.indexOf(0.1), step: data.steps.length - 1, seed: 0, kind: "absolute" };
 
   const controls = $("weight-controls");
-  const sigma = UI.slider(controls, "Weight noise σ =", data.levels, state.level, (v) => v.toFixed(2),
+  UI.slider(controls, "Weight noise σ =", data.levels, state.level, (v) => v.toFixed(2),
     (i) => { state.level = i; update(); });
-  UI.buttons(controls, "Presets", ["0", "0.05", "0.1", "0.4"], -1,
-    (i) => sigma.set(data.levels.indexOf([0, 0.05, 0.1, 0.4][i])));
-  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); });
   UI.buttons(controls, "Dataset", data.x.map((_, i) => String(i + 1)), 0, (i) => { state.seed = i; update(); });
+  UI.stepPlayer(controls, data.steps, (i) => { state.step = i; update(); }, { smooth: true });
 
   const fit = { x: [0, 1], y: [-2.4, 2.4], xLabel: "x", yLabel: "y", formatX: (v) => v.toFixed(2) };
   const left = Plot.create($("weight-left"), { ...fit, description: "Curve learned without noise" });
@@ -27,8 +25,8 @@
     description: "Train and test error against weight noise" });
   UI.legend($("weight-error"), [["test", blue], ["train", blue, "2 4"]]);
   const errorTable = UI.table($("weight-error"), ["σ", "train MSE", "test MSE", "± std", "weight RMS (end)"],
-    () => data.levels.map((v, i) => [v.toFixed(2), data.noise.train.mean[i][state.step].toFixed(3),
-      data.noise.test.mean[i][state.step].toFixed(3), data.noise.test.std[i][state.step].toFixed(3),
+    () => data.levels.map((v, i) => [v.toFixed(2), UI.atStep(data.noise.train.mean[i], state.step).toFixed(3),
+      UI.atStep(data.noise.test.mean[i], state.step).toFixed(3), UI.atStep(data.noise.test.std[i], state.step).toFixed(3),
       data.weightRms.mean[i].toFixed(3)]));
 
   // Perturbation test on the fully trained models
@@ -49,14 +47,20 @@
       { type: "dots", x: data.x[seed], y: data.y[seed], color: muted }];
     left.draw([...base, { type: "line", x: grid, y: curves(0, seed, step), color: none, label: "no noise" }]);
     right.draw([...base, { type: "line", x: grid, y: curves(level, seed, step), color: blue, label: "weight noise" }]);
-    const number = (summary, i) => summary.seeds[i][seed][step].toFixed(3);
+    const raw = (summary, i) => UI.atStep(summary.seeds[i][seed], step);
+    const number = (summary, i) => raw(summary, i).toFixed(3);
+    const baseTest = raw(data.noise.test, 0);
+    const noisyTest = raw(data.noise.test, level);
     UI.stats($("weight-left-stats"), [["train MSE", number(data.noise.train, 0)], ["test MSE", number(data.noise.test, 0)]]);
-    UI.stats($("weight-right-stats"), [["train MSE", number(data.noise.train, level)], ["test MSE", number(data.noise.test, level)]]);
+    UI.stats($("weight-right-stats"), [
+      ["train MSE", number(data.noise.train, level)],
+      ["test MSE", noisyTest.toFixed(3), level > 0 ? UI.delta(noisyTest, baseTest, true) : null],
+    ]);
 
     error.draw([{ type: "rule", x: data.levels[level] },
       ...UI.meanBand(data.levels, data.noise.test, step, blue, "test"),
       UI.meanBand(data.levels, data.noise.train, step, blue, "train", "2 4")[1],
-      { type: "marker", x: [data.levels[level]], y: [data.noise.test.mean[level][step]], color: blue }]);
+      { type: "marker", x: [data.levels[level]], y: [UI.atStep(data.noise.test.mean[level], step)], color: blue }]);
     errorTable.refresh();
 
     perturb.draw([
@@ -65,7 +69,9 @@
     perturbTable.refresh();
     UI.stats($("perturb-stats"), [
       ["weight RMS, no noise", data.weightRms.mean[0].toFixed(3)],
-      [`weight RMS, σ = ${data.levels[level]}`, data.weightRms.mean[level].toFixed(3)]]);
+      [`weight RMS, σ = ${data.levels[level]}`, data.weightRms.mean[level].toFixed(3),
+        level > 0 ? UI.delta(data.weightRms.mean[level], data.weightRms.mean[0], true) : null],
+    ]);
   }
   update();
 })();
